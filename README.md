@@ -56,11 +56,11 @@ existing `pipeline_scan` job:
 ```
 
 **SCA** goes in `.github/workflows/veracode-sca-scan.yml`, after the
-`veracode-sca-scan` job:
+`cleanup-and-sca-scan` job:
 
 ```yaml
   pdf_report_sca:
-    needs: [veracode-sca-scan]
+    needs: [cleanup-and-sca-scan]
     if: always()
     permissions:
       contents: read
