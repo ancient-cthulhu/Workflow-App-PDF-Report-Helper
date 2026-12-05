@@ -12,6 +12,8 @@ never gates, never fails a build, and never changes an existing job's outcome.
 This drops into the **Veracode `github-actions-integration` repo**, the one
 that runs your scans centrally. Nothing in the application repos changes.
 
+Synced with [`veracode/github-actions-integration@f671628`](https://github.com/veracode/github-actions-integration/commit/f671628c48ec6c16a117bb91b8c3d7aa8145fdc8) (2026-12-04).
+
 ### 1. Add the helper files
 
 Copy into the integration repo, keeping the paths:
@@ -56,11 +58,11 @@ existing `pipeline_scan` job:
 ```
 
 **SCA** goes in `.github/workflows/veracode-sca-scan.yml`, after the
-`veracode-sca-scan` job:
+`cleanup-and-sca-scan` job:
 
 ```yaml
   pdf_report_sca:
-    needs: [veracode-sca-scan]
+    needs: [cleanup-and-sca-scan]
     if: always()
     permissions:
       contents: read
