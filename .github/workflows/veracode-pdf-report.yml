@@ -143,8 +143,9 @@ jobs:
     outputs:
       enabled: ${{ steps.gate.outputs.enabled }}
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
           sparse-checkout: |
             helper/cli
             ${{ inputs.config_file }}
@@ -165,6 +166,9 @@ jobs:
           case "$IN_SCAN" in
             pipeline|sca|iac) ;;
             *) echo "::error::scan must be pipeline, sca or iac."; exit 1 ;;
+          esac
+          case "$IN_CONFIG" in
+            /*|*..*) echo "::error::config_file must be relative."; exit 1 ;;
           esac
           python3 helper/cli/veracode_report.py enabled \
             --scan "$IN_SCAN" --config "$IN_CONFIG"
@@ -187,8 +191,9 @@ jobs:
 
     steps:
       - name: Check out the helper
-        uses: actions/checkout@v6
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
+          persist-credentials: false
           sparse-checkout: |
             helper/cli
             ${{ inputs.config_file }}
@@ -238,7 +243,7 @@ jobs:
       # scheme that has to guess an artifact name can fail that way, and it
       # fails silently, which is the one outcome this tool must not have.
       - name: Fetch this run's artifacts
-        uses: actions/download-artifact@v7
+        uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7
         continue-on-error: true
         with:
           path: scan-artifacts
@@ -341,7 +346,7 @@ jobs:
       # Published before the build so a later scan can pick these up.
       - name: Publish this scan's findings
         if: steps.export.outputs.exported == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: veracode-findings-${{ steps.locate.outputs.short_sha }}-${{ inputs.scan }}
           path: fragments/${{ inputs.scan }}.json
@@ -386,7 +391,7 @@ jobs:
 
       - name: Upload the report
         if: steps.build.outputs.built == 'true'
-        uses: actions/upload-artifact@v7
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
         with:
           name: veracode-report-${{ steps.locate.outputs.short_sha }}
           path: veracode-report-*.pdf

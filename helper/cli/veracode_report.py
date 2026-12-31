@@ -253,15 +253,6 @@ def export_fragment(args: argparse.Namespace) -> int:
         rec["ident_url"] = rec.get("ref_url") or vf.id_url(f.ident) or ""
         rec["url"] = vf.safe_url(rec["url"])
 
-    advisories: List[Dict[str, str]] = []
-    report_url = vf.extract_report_url(raw) or ""
-    if mode == "sca" and raw.lstrip()[:1] not in ("{", "["):
-        try:
-            advisories = vf.parse_sca_update_advisor(raw)
-            vf.backfill_advisor_in_use(advisories, findings)
-        except Exception:
-            advisories = []
-
     counts = {b: 0 for b in BANDS}
     for rec in records:
         counts[rec["band"]] += 1
@@ -276,8 +267,8 @@ def export_fragment(args: argparse.Namespace) -> int:
         "branch": env("BLOB_REF"),
         "sha": env("HEAD_SHA"),
         "pr_number": env("PR_NUMBER"),
-        "run_url": env("RUN_URL"),
-        "report_url": report_url,
+        "run_url": vf.safe_url(env("RUN_URL")),
+        "report_url": vf.safe_url(report_url),
         "server_url": env("GITHUB_SERVER_URL", "https://github.com"),
         "counts": counts,
         "total": len(records),
@@ -297,8 +288,14 @@ def export_fragment(args: argparse.Namespace) -> int:
     return 0
 
 
+def _require_https(url: str) -> None:
+    if not str(url or "").lower().startswith("https://"):
+        raise ValueError("URL must use https://")
+
+
 def _api_get(url: str, token: str, accept: str = "application/vnd.github+json"):
     import urllib.request
+    _require_https(url)
     req = urllib.request.Request(url, method="GET")
     req.add_header("Accept", accept)
     req.add_header("X-GitHub-Api-Version", "2022-11-28")
@@ -327,6 +324,7 @@ def _download_artifact(url: str, token: str) -> bytes:
     """
     import urllib.error
 
+    _require_https(url)
     req = _urllib_request.Request(url, method="GET")
     req.add_header("Accept", "application/vnd.github+json")
     req.add_header("X-GitHub-Api-Version", "2022-11-28")
@@ -342,6 +340,7 @@ def _download_artifact(url: str, token: str) -> bytes:
         location = exc.headers.get("Location")
         if not location:
             raise
+        _require_https(location)
         with _urllib_request.urlopen(location, timeout=90) as resp:
             return resp.read()
 
@@ -1180,6 +1179,7 @@ def publish_to_branch(path: str, branch: str, repo: str, token: str,
     import urllib.request
 
     def req(method: str, url: str, payload: Optional[dict] = None):
+        _require_https(url)
         body = json.dumps(payload).encode() if payload is not None else None
         r = urllib.request.Request(url, data=body, method=method)
         r.add_header("Authorization", f"Bearer {token}")
@@ -1292,7 +1292,7 @@ def carry_prior_scans(ctx: "ReportContext") -> List[str]:
             "total": int(summary.get("total") or 0),
             "gated": int(summary.get("gated") or 0),
             "threshold": summary.get("threshold", "?"),
-            "run_url": summary.get("run_url", ""),
+            "run_url": vf.safe_url(str(summary.get("run_url") or "")),
             "findings": [], "advisories": [], "summary_only": True,
         }
         carried.append(scan)

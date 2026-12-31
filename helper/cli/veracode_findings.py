@@ -26,9 +26,9 @@ from __future__ import annotations
 import json
 import os
 import re
+from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 HELPER_VERSION = "2026.08.26"
-from typing import Any, Dict, List, Optional, Sequence, Tuple
 
 SIGNAL_RANK: Dict[str, int] = {
     "info": 0, "informational": 0, "none": 0, "negligible": 0,
@@ -855,6 +855,8 @@ def gh_request(api: str, method: str, path_or_url: str, token: str,
     import urllib.request
     url = (path_or_url if path_or_url.startswith("http")
            else api.rstrip("/") + path_or_url)
+    if not url.lower().startswith("https://"):
+        raise ValueError("GitHub API URL must use https://")
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     req = urllib.request.Request(url, data=data, method=method)
     req.add_header("Authorization", f"Bearer {token}")
